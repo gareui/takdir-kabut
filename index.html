@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Takdir Kabut — Spin Ramalan</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:#07070d;color:#e8e2d0;font-family:Georgia,'Times New Roman',serif;overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column;background:radial-gradient(1200px 500px at 70% -10%,#2a2440,#07070d 60%)}
+header{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:2px solid #4a3f2a;background:linear-gradient(#171423,#0d0b16)}
+h1{font-size:clamp(15px,2.6vw,24px);margin:0;letter-spacing:2px;color:#d8c690;text-shadow:0 2px 0 #000}
+.res{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.pill{background:#1c1830;border:1px solid #6b5a33;border-radius:999px;padding:3px 10px;font-size:clamp(11px,1.8vw,15px);white-space:nowrap}
+.pill b{color:#ffd76a}.pill.san b{color:#b7a6ff}.pill.hp b{color:#ff8f8f}
+main{flex:1;display:flex;min-height:0}
+#fieldWrap{flex:1.55;position:relative;min-width:0}
+canvas#field{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#banner{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:rgba(10,8,20,.85);border:1px solid #8a743f;color:#ffe9a8;padding:5px 14px;border-radius:6px;font-size:clamp(12px,2vw,17px);letter-spacing:1px;pointer-events:none;text-align:center;max-width:92%}
+#side{flex:.85;max-width:400px;min-width:250px;border-left:2px solid #4a3f2a;background:linear-gradient(#141126,#0a0814);padding:8px;display:flex;flex-direction:column;gap:7px;overflow-y:auto}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cell{aspect-ratio:1;background:radial-gradient(circle at 50% 35%,#2c2750,#120f22 75%);border:2px solid #55482c;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:transform .08s}
+.cell svg{width:46%;height:46%}
+.cell span{font-size:clamp(9px,1.5vw,12px);letter-spacing:.5px;color:#cfc4a4}
+.cell.win{border-color:#ffd76a;box-shadow:0 0 14px #ffd76a88;transform:scale(1.05)}
+.cell.spinning{filter:blur(1px) brightness(1.4)}
+button{font-family:inherit;cursor:pointer;border-radius:10px;border:2px solid #8a743f;background:linear-gradient(#3a2f18,#241c0e);color:#ffe9a8;padding:12px 8px;font-size:clamp(14px,2.2vw,18px);letter-spacing:1px;min-height:52px}
+button:active{transform:scale(.97)}button:disabled{opacity:.42;cursor:default}
+#spinBtn{background:linear-gradient(#5a431a,#33250c);font-size:clamp(17px,2.8vw,22px)}
+.row{display:flex;gap:6px}.row button{flex:1}
+#log{flex:1;min-height:64px;background:#0a0814;border:1px solid #3c3355;border-radius:8px;padding:6px 8px;font-size:12.5px;line-height:1.45;overflow-y:auto;color:#c9c0dd}
+#log .good{color:#ffe9a8}#log .bad{color:#ff9c9c}#log .rare{color:#b7a6ff}
+#odds{font-size:11.5px;color:#9d93b8;text-align:center}
+#overlay{position:fixed;inset:0;background:rgba(4,3,10,.82);display:none;align-items:center;justify-content:center;z-index:9;padding:14px}
+#overlay.show{display:flex}
+.card{background:linear-gradient(#1d1836,#100c20);border:2px solid #8a743f;border-radius:14px;padding:18px;max-width:640px;width:100%;text-align:center;box-shadow:0 0 40px #000}
+.card h2{margin:0 0 6px;color:#ffe9a8;letter-spacing:2px}
+.choices{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.choices button{flex:1;min-width:150px;font-size:14px;line-height:1.4}
+@media (orientation:portrait){main{flex-direction:column}#fieldWrap{flex:1}#side{max-width:none;border-left:none;border-top:2px solid #4a3f2a}}
+</style></head><body>
+<div id="app">
+<header><h1>☾ TAKDIR KABUT</h1><div class="res">
+<span class="pill">🪙 <b id="gold">0</b></span>
+<span class="pill san">🧠 Sanity <b id="sanity">0</b></span>
+<span class="pill hp">⛩ Altar <b id="altar">0</b></span>
+<span class="pill">🌊 Wave <b id="wave">0</b></span>
+</div></header>
+<main>
+<div id="fieldWrap"><canvas id="field" width="960" height="540"></canvas><div id="banner">Putar ramalan, panggil pasukan Pathway Fool</div></div>
+<aside id="side">
+<div id="grid"></div>
+<div id="odds"></div>
+<button id="spinBtn">🔮 SPIN RAMALAN</button>
+<div class="row"><button id="waveBtn">▶ MULAI WAVE</button><button id="speedBtn">⏩ x1</button></div>
+<div class="row"><button id="absorbBtn">🌀 ABSORB</button><button id="healBtn">✚ ALTAR +HP</button></div>
+<div id="log"></div>
+</aside></main></div>
+<div id="overlay"><div class="card"><h2 id="ovTitle"></h2><div id="ovText"></div><div class="choices" id="ovChoices"></div></div></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const TYPES={
+ seer:{name:"Seer",seq:9,w:34,hp:55,dmg:9,range:190,rate:1.0,color:"#9fd8ff",desc:"Ramalan: tembakan jauh"},
+ clown:{name:"Clown",seq:8,w:26,hp:85,dmg:12,range:70,rate:.8,color:"#ffd76a",desc:"Lincah, pukul cepat"},
+ magician:{name:"Magician",seq:7,w:19,hp:65,dmg:20,range:170,rate:1.3,color:"#c39bff",desc:"Air Bullet sakit"},
+ faceless:{name:"Faceless",seq:6,w:12,hp:120,dmg:24,range:80,rate:1.0,color:"#a8ffb0",desc:"Tebal, menyamar"},
+ marionettist:{name:"Marionettist",seq:5,w:6.5,hp:95,dmg:34,range:210,rate:1.5,color:"#ff9c9c",desc:"Benang roh, AoE kecil"},
+ bizarro:{name:"Bizarro Sorcerer",seq:4,w:2.5,hp:160,dmg:55,range:200,rate:1.6,color:"#ff6ad5",desc:"Legendaris, ledakan kabut"},
+};
+const ICONS={
+ seer:'<svg viewBox="0 0 48 48"><path d="M4 24Q24 6 44 24Q24 42 4 24Z" fill="none" stroke="#9fd8ff" stroke-width="3"/><circle cx="24" cy="24" r="8" fill="#9fd8ff"/><circle cx="24" cy="24" r="3" fill="#0a0814"/></svg>',
+ clown:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="#f4ead0"/><circle cx="17" cy="20" r="3" fill="#222"/><circle cx="31" cy="20" r="3" fill="#222"/><circle cx="24" cy="26" r="4" fill="#d33"/><path d="M14 33Q24 41 34 33" stroke="#d33" stroke-width="3" fill="none"/></svg>',
+ magician:'<svg viewBox="0 0 48 48"><path d="M14 30 18 8h12l4 22Z" fill="#3a2a6b"/><rect x="8" y="30" width="32" height="5" rx="2" fill="#8a743f"/><path d="M24 14l2 5 5 .5-4 3.5 1.2 5-4.2-3-4.2 3L21 23l-4-3.5 5-.5Z" fill="#ffd76a"/></svg>',
+ faceless:'<svg viewBox="0 0 48 48"><ellipse cx="24" cy="24" rx="14" ry="18" fill="#dfe8dd"/><path d="M14 20q4-3 8 0M26 20q4-3 8 0M19 33q5 3 10 0" stroke="#5a6b5a" stroke-width="2.5" fill="none"/></svg>',
+ marionettist:'<svg viewBox="0 0 48 48"><path d="M8 6 20 30M24 4v24M40 6 28 30" stroke="#ff9c9c" stroke-width="2"/><circle cx="24" cy="34" r="7" fill="#f4ead0"/><path d="M12 44h24" stroke="#8a743f" stroke-width="3"/></svg>',
+ bizarro:'<svg viewBox="0 0 48 48"><path d="M24 4a20 20 0 1 1-14 34A16 16 0 1 0 24 12a12 12 0 1 1-8 20A8 8 0 1 0 24 20" fill="none" stroke="#ff6ad5" stroke-width="3.5"/></svg>',
+};
+let S;
+function reset(){S={gold:60,sanity:100,altar:100,altarMax:100,wave:0,inWave:false,speed:1,spinCost:10,
+ units:[],enemies:[],shots:[],parts:[],spawnLeft:0,spawnT:0,oddsBoost:0,dmgMul:1,crit:0.05,interest:0,
+ spinning:false,over:false,grid:Array(9).fill("seer"),uid:1,time:0};}
+reset();
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function weights(){const mad=S.sanity<35?1.8:S.sanity<60?1.3:1;const o={};
+ for(const k in TYPES){let w=TYPES[k].w;if(TYPES[k].seq<=6)w*= (1+S.oddsBoost)*mad;if(TYPES[k].seq>=8)w/= (1+S.oddsBoost*.6);o[k]=w;}return o;}
+function rollSymbol(){const w=weights();let tot=0;for(const k in w)tot+=w[k];let r=Math.random()*tot;
+ for(const k in w){r-=w[k];if(r<=0)return k;}return "seer";}
+function oddsText(){const w=weights();let tot=0;for(const k in w)tot+=w[k];
+ return Object.keys(TYPES).map(k=>TYPES[k].name+" "+(100*w[k]/tot).toFixed(1)+"%").join(" · ");}
+function log(msg,cls){const d=document.createElement("div");if(cls)d.className=cls;d.textContent=msg;
+ const L=$("log");L.prepend(d);while(L.children.length>40)L.lastChild.remove();}
+function banner(t){$("banner").textContent=t;}
+function drawGrid(winSet){const g=$("grid");g.innerHTML="";
+ S.grid.forEach((k,i)=>{const c=document.createElement("div");c.className="cell"+(winSet&&winSet.has(i)?" win":"")+(S.spinning?" spinning":"");
+  c.innerHTML=ICONS[k]+"<span>"+TYPES[k].name+"</span>";g.appendChild(c);});}
+function summon(type){const ex=S.units.find(u=>u.type===type&&u.star<3);
+ if(ex){ex.star++;ex.maxhp*=1.7;ex.hp=Math.min(ex.maxhp,ex.hp+ex.maxhp*.4);ex.dmg*=1.75;
+  log("🌀 Absorb! "+TYPES[type].name+" naik ★"+ex.star,"rare");burst(ex.x,ex.y,TYPES[type].color,18);return;}
+ if(S.units.length>=8){S.gold+=15;log("Pasukan penuh — "+TYPES[type].name+" jadi +15 gold");return;}
+ const lane=S.units.length%4,base=TYPES[type];
+ S.units.push({id:S.uid++,type,star:1,x:155+(S.units.length%2)*72,y:300+lane*52,hp:base.hp,maxhp:base.hp,
+  dmg:base.dmg,range:base.range,rate:base.rate,cd:0,lane,bob:Math.random()*6});
+ log("✦ "+base.name+" (Sequence "+base.seq+") terpanggil!",base.seq<=5?"rare":"good");}
+function spin(){if(S.spinning||S.over)return;
+ if(S.gold<S.spinCost){ // bayar pakai sanity: takdir selalu ada harganya
+   if(S.sanity<=12){banner("Gold habis & sanity terlalu rendah!");return;}
+   S.sanity-=8;log("🧠 Gold kurang — spin dibayar 8 sanity. Kabut berbisik…","bad");}
+ else S.gold-=S.spinCost;
+ S.spinCost=Math.min(28,S.spinCost+1);S.spinning=true;let ticks=0;
+ const iv=setInterval(()=>{S.grid=S.grid.map(rollSymbol);drawGrid();ticks++;
+  if(ticks>=9){clearInterval(iv);S.spinning=false;resolveSpin();}refresh();},70);}
+function resolveSpin(){const win=new Set();let summoned=0,pairs=0;
+ for(const line of LINES){const [a,b,c]=line;
+  if(S.grid[a]===S.grid[b]&&S.grid[b]===S.grid[c]){line.forEach(i=>win.add(i));summon(S.grid[a]);summoned++;}
+  else if(S.grid[a]===S.grid[b]||S.grid[b]===S.grid[c]||S.grid[a]===S.grid[c])pairs++;}
+ drawGrid(win);
+ if(!summoned){const g=4+pairs*2;S.gold+=g;S.sanity=Math.min(100,S.sanity+2);
+  log("Tidak ada garis takdir. Hiburan +"+g+" gold, +2 sanity.");}
+ else banner("✦ "+summoned+" garis takdir terbentuk!");
+ refresh();}
+function startWave(){if(S.inWave||S.over)return;S.wave++;S.inWave=true;
+ const boss=S.wave%5===0;S.spawnLeft=boss?6+S.wave:5+S.wave*2;S.spawnT=0;S.bossPending=boss;
+ banner(boss?"☠ WAVE "+S.wave+" — BOSS MENDekat":"🌊 Wave "+S.wave);log("Wave "+S.wave+" dimulai"+(boss?" — BOSS!":""),boss?"bad":"");
+ refresh();}
+function spawnEnemy(boss){const lane=Math.floor(Math.random()*4);const sc=1+(S.wave-1)*.32+(S.sanity<35?.25:0);
+ const kinds=[{n:"Ghoul",hp:60,dmg:7,sp:26,c:"#8fae7a"},{n:"Cultist",hp:45,dmg:10,sp:34,c:"#b08fd8"},
+  {n:"Wraith",hp:38,dmg:13,sp:46,c:"#9fd8ff"},{n:"Brute",hp:150,dmg:16,sp:18,c:"#c97a5a"}];
+ const k=boss?{n:"☠ Utusan Kabut",hp:900,dmg:30,sp:15,c:"#ff6ad5"}:kinds[Math.min(kinds.length-1,Math.floor(Math.random()*Math.min(4,1+S.wave/2)))];
+ S.enemies.push({id:S.uid++,name:k.n,x:920,y:300+lane*52,lane,hp:k.hp*sc,maxhp:k.hp*sc,dmg:k.dmg*sc,sp:k.sp*(0.9+Math.random()*.2),c:k.c,boss:!!boss,cd:0,bob:Math.random()*6});}
+function burst(x,y,c,n){for(let i=0;i<n;i++)S.parts.push({x,y,vx:(Math.random()-.5)*160,vy:(Math.random()-.7)*160,life:.6,c});}
+function waveClear(){S.inWave=false;const reward=22+S.wave*4+Math.floor(S.gold*S.interest);
+ S.gold+=reward;S.sanity=Math.min(100,S.sanity+10);S.spinCost=Math.max(10,S.spinCost-3);
+ banner("✔ Wave "+S.wave+" bersih! +"+reward+" gold");
+ log("Wave bersih. +"+reward+" gold, +10 sanity.","good");
+ if(S.wave===10&&!S.won){S.won=true;showOverlay("🏆 TAKDIR DIMENANGKAN","Boss wave 10 tumbang. Kabut mengakui ramalanmu, Great Master. Lanjut endless?",
+  [{t:"▶ Lanjut Endless",f:()=>{hideOverlay();offerCore();}}]);return;}
+ offerCore();refresh();}
+const CORES=[
+ {t:"🔮 Core Ramalan",d:"Peluang Sequence 6 ke bawah +35%",f:()=>S.oddsBoost+=.35},
+ {t:"⚔ Core Amarah",d:"Semua unit +20% damage",f:()=>S.dmgMul*=1.2},
+ {t:"🧠 Core Ketenangan",d:"+30 sanity sekarang & maks",f:()=>S.sanity=Math.min(130,S.sanity+30)},
+ {t:"⛩ Core Altar",d:"Altar +40 HP & pulih 40",f:()=>{S.altarMax+=40;S.altar=Math.min(S.altarMax,S.altar+40);}},
+ {t:"🪙 Core Keserakahan",d:"Bunga gold tiap wave +8%",f:()=>S.interest+=.08},
+ {t:"🎯 Core Takdir Tajam",d:"Crit +12% (damage x2)",f:()=>S.crit+=.12},
+ {t:"💰 Kantong Gold",d:"+45 gold langsung",f:()=>S.gold+=45},
+];
+function offerCore(){const pool=[...CORES].sort(()=>Math.random()-.5).slice(0,3);
+ showOverlay("Pilih Core Takdir","Wave "+S.wave+" selesai. Core mengubah peluang & kekuatan pasukanmu.",
+  pool.map(c=>({t:c.t+"<br><small>"+c.d+"</small>",f:()=>{c.f();log("Core dipilih: "+c.t,"rare");hideOverlay();refresh();}})));}
+function showOverlay(title,text,choices){$("ovTitle").textContent=title;$("ovText").innerHTML=text;
+ const box=$("ovChoices");box.innerHTML="";
+ choices.forEach(c=>{const b=document.createElement("button");b.innerHTML=c.t;b.onclick=c.f;box.appendChild(b);});
+ $("overlay").classList.add("show");}
+function hideOverlay(){$("overlay").classList.remove("show");}
+function gameOver(){S.over=true;showOverlay("☠ ALTAR RUNTUH","Kamu bertahan sampai wave "+S.wave+". Kabut menelan ramalan terakhir…",
+ [{t:"↻ Ramal Lagi",f:()=>{reset();hideOverlay();init();}}]);}
+function absorb(){if(S.units.length<2){banner("Butuh minimal 2 unit untuk absorb");return;}
+ const sorted=[...S.units].sort((a,b)=>a.dmg*b.star-b.dmg*a.star);
+ const weak=sorted[0],strong=sorted[sorted.length-1];if(weak===strong)return;
+ strong.dmg+=weak.dmg*.55;strong.maxhp+=weak.maxhp*.4;strong.hp+=weak.maxhp*.3;
+ burst(weak.x,weak.y,"#b7a6ff",22);S.units=S.units.filter(u=>u!==weak);
+ log("🌀 "+TYPES[weak.type].name+" di-absorb "+TYPES[strong.type].name+" — damage naik!","rare");refresh();}
+function heal(){if(S.gold<20){banner("Butuh 20 gold");return;}if(S.altar>=S.altarMax){banner("Altar sudah penuh");return;}
+ S.gold-=20;S.altar=Math.min(S.altarMax,S.altar+25);log("⛩ Altar dipulihkan +25");refresh();}
+// ---- battlefield ----
+const cv=$("field"),ctx=cv.getContext("2d");
+function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+function drawUnit(u){const t=TYPES[u.type],bob=Math.sin(S.time*4+u.bob)*2,s=1+(u.star-1)*.18;
+ ctx.save();ctx.translate(u.x,u.y+bob);ctx.scale(s,s);
+ px(-11,-6,22,26,"#241f3d");px(-11,-6,22,5,t.color);            // jubah + kerah
+ px(-8,-22,16,16,"#e8dcc0");px(-8,-22,16,5,"#171423");          // wajah + topi
+ px(-5,-14,3,3,"#111");px(3,-14,3,3,"#111");                    // mata
+ px(11,-2,14,4,"#8a743f");px(23,-6,4,12,t.color);               // tongkat
+ ctx.restore();
+ ctx.fillStyle="#ffd76a";ctx.font="11px Georgia";ctx.textAlign="center";
+ ctx.fillText("★".repeat(u.star),u.x,u.y-30*s);
+ bar(u.x-18,u.y+24,36,u.hp/u.maxhp,"#7ee787");}
+function drawEnemy(e){const bob=Math.sin(S.time*5+e.bob)*2,s=e.boss?2.5:1.4;
+ ctx.save();ctx.translate(e.x,e.y+bob);ctx.scale(-s,s);
+ px(-12,-4,24,24,e.c);px(-9,-20,18,16,e.c);px(-9,-20,18,5,"#111");
+ px(-6,-12,4,4,"#ff4444");px(3,-12,4,4,"#ff4444");px(-4,-4,9,3,"#300");
+ px(10,0,16,4,"#555");ctx.restore();
+ if(e.boss){ctx.fillStyle="#ff6ad5";ctx.font="bold 13px Georgia";ctx.textAlign="center";ctx.fillText(e.name,e.x,e.y-52);}
+ bar(e.x-20,e.y+24*s,40,e.hp/e.maxhp,"#ff8f8f");}
+function bar(x,y,w,f,c){ctx.fillStyle="#000a";ctx.fillRect(x,y,w,5);ctx.fillStyle=c;ctx.fillRect(x,y,w*Math.max(0,f),5);}
+function draw(){const W=960,H=540;
+ const grd=ctx.createLinearGradient(0,0,0,H);grd.addColorStop(0,"#141126");grd.addColorStop(.55,"#1d1836");grd.addColorStop(1,"#0a0814");
+ ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#e8e2d0";ctx.beginPath();ctx.arc(850,74,34,0,7);ctx.fill();       // bulan
+ ctx.fillStyle="#141126";ctx.beginPath();ctx.arc(866,64,30,0,7);ctx.fill();
+ for(let i=0;i<70;i++){ctx.fillStyle="rgba(255,255,255,"+(0.25+((i*37)%10)/18)+")";ctx.fillRect((i*137)%W,(i*61)%220,2,2);}
+ ctx.fillStyle="#241f3d";for(let i=0;i<9;i++){const x=i*115+((i*53)%30);ctx.beginPath();ctx.moveTo(x,300);ctx.lineTo(x+34,180+((i*71)%60));ctx.lineTo(x+68,300);ctx.fill();} // menara jauh
+ ctx.fillStyle="#171423";ctx.fillRect(0,286,W,254);
+ ctx.strokeStyle="#3c3355";for(let l=0;l<4;l++){ctx.beginPath();ctx.moveTo(0,326+l*52);ctx.lineTo(W,326+l*52);ctx.stroke();}
+ // altar kiri
+ px(18,300,54,190,"#2c2750");px(10,286,70,16,"#8a743f");px(34,250,22,38,"#ffd76a");
+ ctx.fillStyle="#ffe9a8";ctx.font="20px Georgia";ctx.textAlign="center";ctx.fillText("☾",45,276);
+ bar(12,500,66,S.altar/S.altarMax,"#ffd76a");
+ [...S.units].sort((a,b)=>a.y-b.y).forEach(drawUnit);
+ [...S.enemies].sort((a,b)=>a.y-b.y).forEach(drawEnemy);
+ S.shots.forEach(sh=>{ctx.fillStyle=sh.c;ctx.beginPath();ctx.arc(sh.x,sh.y,sh.r,0,7);ctx.fill();});
+ S.parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life*1.6);px(p.x,p.y,4,4,p.c);ctx.globalAlpha=1;});
+ for(let i=0;i<7;i++){const fx=((S.time*14*(i+1))%(W+320))-160;           // kabut melayang
+  ctx.fillStyle="rgba(180,170,220,.07)";ctx.beginPath();ctx.ellipse(fx,330+i*30,170,20,0,0,7);ctx.fill();}
+ if(S.sanity<35){ctx.fillStyle="rgba(120,0,60,"+(0.10+0.05*Math.sin(S.time*3))+")";ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#ff9cd5";ctx.font="14px Georgia";ctx.textAlign="center";ctx.fillText("⚠ SANITY RENDAH — peluang langka naik, musuh menguat",W/2,24);}
+}
+function step(dt){S.time+=dt;
+ if(S.inWave&&S.spawnLeft>0){S.spawnT-=dt;
+  if(S.spawnT<=0){S.spawnT=S.bossPending&&S.spawnLeft===1?0.1:1.15;
+   spawnEnemy(S.bossPending&&S.spawnLeft===1);S.spawnLeft--;}}
+ for(const u of S.units){u.cd-=dt;
+  const tgt=S.enemies.filter(e=>e.lane===u.lane&&e.x>u.x&&e.x-u.x<=u.range).sort((a,b)=>a.x-b.x)[0]
+        ||S.enemies.filter(e=>e.x>u.x&&e.x-u.x<=u.range*.8).sort((a,b)=>a.x-b.x)[0];
+  if(tgt&&u.cd<=0){u.cd=u.rate;const crit=Math.random()<S.crit;
+   S.shots.push({x:u.x+26,y:u.y-8,tgt,dmg:u.dmg*S.dmgMul*(crit?2:1),c:TYPES[u.type].color,r:crit?7:4,aoe:u.type==="marionettist"||u.type==="bizarro"?46:0});}}
+ for(const sh of S.shots){if(!S.enemies.includes(sh.tgt)){sh.dead=true;continue;}
+  const dx=sh.tgt.x-sh.x,dy=(sh.tgt.y-8)-sh.y,d=Math.hypot(dx,dy),v=430*dt;
+  if(d<v+8){sh.dead=true;hit(sh.tgt,sh.dmg);
+   if(sh.aoe)S.enemies.filter(e=>e!==sh.tgt&&Math.hypot(e.x-sh.tgt.x,e.y-sh.tgt.y)<sh.aoe).forEach(e=>hit(e,sh.dmg*.5));
+   burst(sh.tgt.x,sh.tgt.y-8,sh.c,6);}
+  else{sh.x+=dx/d*v;sh.y+=dy/d*v;}}
+ S.shots=S.shots.filter(s=>!s.dead);
+ function hit(e,d){e.hp-=d;if(e.hp<=0&&!e.dead){e.dead=true;const g=e.boss?90:6+Math.floor(Math.random()*7);
+   S.gold+=g;if(e.boss)S.sanity=Math.min(100,S.sanity+20);burst(e.x,e.y,e.c,e.boss?46:14);
+   log("☠ "+e.name+" tumbang +"+g+" gold",e.boss?"rare":"");refresh();}}
+ for(const e of S.enemies){if(e.dead)continue;e.cd-=dt;
+  const blocker=S.units.filter(u=>u.lane===e.lane&&e.x-u.x<44&&e.x>u.x).sort((a,b)=>b.x-a.x)[0];
+  if(blocker){if(e.cd<=0){e.cd=1;blocker.hp-=e.dmg;burst(blocker.x,blocker.y,"#ff8f8f",5);
+    if(blocker.hp<=0){S.units=S.units.filter(u=>u!==blocker);log("💀 "+TYPES[blocker.type].name+" gugur!","bad");refresh();}}}
+  else if(e.x>92)e.x-=e.sp*dt;
+  else if(e.cd<=0){e.cd=1;S.altar-=e.dmg;burst(60,e.y,"#ffd76a",10);
+   log("⛩ Altar diserang! HP "+Math.max(0,Math.ceil(S.altar)),"bad");refresh();
+   if(S.altar<=0){S.altar=0;gameOver();}}}
+ S.enemies=S.enemies.filter(e=>!e.dead);
+ S.parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=240*dt;p.life-=dt;});
+ S.parts=S.parts.filter(p=>p.life>0);
+ if(S.inWave&&S.spawnLeft===0&&S.enemies.length===0&&!S.over)waveClear();
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000)*S.speed;last=now;
+ if(!S.over)step(dt);draw();requestAnimationFrame(loop);}
+function refresh(){$("gold").textContent=Math.floor(S.gold);$("sanity").textContent=Math.floor(S.sanity);
+ $("altar").textContent=Math.ceil(S.altar)+"/"+S.altarMax;$("wave").textContent=S.wave;
+ $("spinBtn").textContent="🔮 SPIN RAMALAN — "+S.spinCost+" gold";
+ $("waveBtn").disabled=S.inWave||S.over;$("waveBtn").textContent=S.inWave?"🌊 WAVE "+S.wave+"…":"▶ WAVE "+(S.wave+1)+( (S.wave+1)%5===0?" ☠ BOSS":"");
+ $("odds").textContent=oddsText();}
+function init(){drawGrid();$("log").innerHTML="";
+ log("Selamat datang di Takdir Kabut. Spin 3 simbol sama segaris = unit terpanggil.");
+ log("Duplikat unit yang sama otomatis absorb jadi ★ lebih kuat. Jaga Altar di kiri!");
+ banner("Putar ramalan, panggil pasukan Pathway Fool");refresh();}
+$("spinBtn").onclick=spin;$("waveBtn").onclick=startWave;$("absorbBtn").onclick=absorb;$("healBtn").onclick=heal;
+$("speedBtn").onclick=()=>{S.speed=S.speed===1?2:1;$("speedBtn").textContent="⏩ x"+S.speed;};
+init();requestAnimationFrame(loop);
+window.__takdir={get S(){return S},spin,startWave,summon,absorb,reset,init};
+</script></body></html>
