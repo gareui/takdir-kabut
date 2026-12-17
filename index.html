@@ -12,23 +12,23 @@ h1{font-size:clamp(15px,2.6vw,24px);margin:0;letter-spacing:2px;color:#d8c690;te
 .pill{background:#1c1830;border:1px solid #6b5a33;border-radius:999px;padding:3px 10px;font-size:clamp(11px,1.8vw,15px);white-space:nowrap}
 .pill b{color:#ffd76a}.pill.san b{color:#b7a6ff}.pill.hp b{color:#ff8f8f}
 main{flex:1;display:flex;min-height:0}
-#fieldWrap{flex:1.55;position:relative;min-width:0}
+#fieldWrap{flex:1.9;position:relative;min-width:0}
 canvas#field{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #banner{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:rgba(10,8,20,.85);border:1px solid #8a743f;color:#ffe9a8;padding:5px 14px;border-radius:6px;font-size:clamp(12px,2vw,17px);letter-spacing:1px;pointer-events:none;text-align:center;max-width:92%}
-#side{flex:.85;max-width:400px;min-width:250px;border-left:2px solid #4a3f2a;background:linear-gradient(#141126,#0a0814);padding:8px;display:flex;flex-direction:column;gap:7px;overflow-y:auto}
-#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#side{flex:.6;max-width:300px;min-width:205px;border-left:2px solid #4a3f2a;background:linear-gradient(#141126,#0a0814);padding:7px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:min(100%,42dvh);margin:0 auto}
 .cell{aspect-ratio:1;background:radial-gradient(circle at 50% 35%,#2c2750,#120f22 75%);border:2px solid #55482c;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:transform .08s}
 .cell svg{width:46%;height:46%}
-.cell span{font-size:clamp(9px,1.5vw,12px);letter-spacing:.5px;color:#cfc4a4}
+.cell span{font-size:clamp(8px,1.2vw,11px);letter-spacing:.5px;color:#cfc4a4}
 .cell.win{border-color:#ffd76a;box-shadow:0 0 14px #ffd76a88;transform:scale(1.05)}
 .cell.spinning{filter:blur(1px) brightness(1.4)}
-button{font-family:inherit;cursor:pointer;border-radius:10px;border:2px solid #8a743f;background:linear-gradient(#3a2f18,#241c0e);color:#ffe9a8;padding:12px 8px;font-size:clamp(14px,2.2vw,18px);letter-spacing:1px;min-height:52px}
+button{font-family:inherit;cursor:pointer;border-radius:10px;border:2px solid #8a743f;background:linear-gradient(#3a2f18,#241c0e);color:#ffe9a8;padding:9px 6px;font-size:clamp(13px,2vw,16px);letter-spacing:1px;min-height:44px}
 button:active{transform:scale(.97)}button:disabled{opacity:.42;cursor:default}
-#spinBtn{background:linear-gradient(#5a431a,#33250c);font-size:clamp(17px,2.8vw,22px)}
-.row{display:flex;gap:6px}.row button{flex:1}
-#log{flex:1;min-height:64px;background:#0a0814;border:1px solid #3c3355;border-radius:8px;padding:6px 8px;font-size:12.5px;line-height:1.45;overflow-y:auto;color:#c9c0dd}
+#spinBtn{background:linear-gradient(#5a431a,#33250c);font-size:clamp(15px,2.4vw,19px)}
+.row{display:flex;gap:6px}.row button{flex:1;font-size:clamp(12px,1.7vw,15px);white-space:nowrap}#spinBtn{white-space:nowrap}
+#log{flex:1;min-height:44px;background:#0a0814;border:1px solid #3c3355;border-radius:8px;padding:6px 8px;font-size:12.5px;line-height:1.45;overflow-y:auto;color:#c9c0dd}
 #log .good{color:#ffe9a8}#log .bad{color:#ff9c9c}#log .rare{color:#b7a6ff}
-#odds{font-size:11.5px;color:#9d93b8;text-align:center}
+#odds{font-size:10.5px;color:#9d93b8;text-align:center}
 #overlay{position:fixed;inset:0;background:rgba(4,3,10,.82);display:none;align-items:center;justify-content:center;z-index:9;padding:14px}
 #overlay.show{display:flex}
 .card{background:linear-gradient(#1d1836,#100c20);border:2px solid #8a743f;border-radius:14px;padding:18px;max-width:640px;width:100%;text-align:center;box-shadow:0 0 40px #000}
@@ -49,7 +49,7 @@ button:active{transform:scale(.97)}button:disabled{opacity:.42;cursor:default}
 <aside id="side">
 <div id="grid"></div>
 <div id="odds"></div>
-<button id="spinBtn">🔮 SPIN RAMALAN</button>
+<button id="spinBtn">🔮 SPIN</button>
 <div class="row"><button id="waveBtn">▶ MULAI WAVE</button><button id="speedBtn">⏩ x1</button></div>
 <div class="row"><button id="absorbBtn">🌀 ABSORB</button><button id="healBtn">✚ ALTAR +HP</button></div>
 <div id="log"></div>
@@ -125,7 +125,7 @@ function spawnEnemy(boss){const lane=Math.floor(Math.random()*4);const sc=1+(S.w
  const kinds=[{n:"Ghoul",hp:60,dmg:7,sp:26,c:"#8fae7a"},{n:"Cultist",hp:45,dmg:10,sp:34,c:"#b08fd8"},
   {n:"Wraith",hp:38,dmg:13,sp:46,c:"#9fd8ff"},{n:"Brute",hp:150,dmg:16,sp:18,c:"#c97a5a"}];
  const k=boss?{n:"☠ Utusan Kabut",hp:900,dmg:30,sp:15,c:"#ff6ad5"}:kinds[Math.min(kinds.length-1,Math.floor(Math.random()*Math.min(4,1+S.wave/2)))];
- S.enemies.push({id:S.uid++,name:k.n,x:920,y:300+lane*52,lane,hp:k.hp*sc,maxhp:k.hp*sc,dmg:k.dmg*sc,sp:k.sp*(0.9+Math.random()*.2),c:k.c,boss:!!boss,cd:0,bob:Math.random()*6});}
+ S.enemies.push({id:S.uid++,name:k.n,x:920,y:300+lane*52,lane,hp:k.hp*sc,maxhp:k.hp*sc,dmg:k.dmg*sc,sp:k.sp*(0.9+Math.random()*.2),c:k.c,boss:!!boss,r:boss?36:18,cd:0,bob:Math.random()*6});}
 function burst(x,y,c,n){for(let i=0;i<n;i++)S.parts.push({x,y,vx:(Math.random()-.5)*160,vy:(Math.random()-.7)*160,life:.6,c});}
 function waveClear(){S.inWave=false;const reward=22+S.wave*4+Math.floor(S.gold*S.interest);
  S.gold+=reward;S.sanity=Math.min(100,S.sanity+10);S.spinCost=Math.max(10,S.spinCost-3);
@@ -209,13 +209,14 @@ function step(dt){S.time+=dt;
   if(S.spawnT<=0){S.spawnT=S.bossPending&&S.spawnLeft===1?0.1:1.15;
    spawnEnemy(S.bossPending&&S.spawnLeft===1);S.spawnLeft--;}}
  for(const u of S.units){u.cd-=dt;
-  const tgt=S.enemies.filter(e=>e.lane===u.lane&&e.x>u.x&&e.x-u.x<=u.range).sort((a,b)=>a.x-b.x)[0]
-        ||S.enemies.filter(e=>e.x>u.x&&e.x-u.x<=u.range*.8).sort((a,b)=>a.x-b.x)[0];
+  const gap=e=>(e.x-e.r)-u.x; // jarak ke tepi badan musuh, konsisten untuk boss besar
+  const tgt=S.enemies.filter(e=>e.lane===u.lane&&gap(e)>-u.range&&gap(e)<=u.range).sort((a,b)=>a.x-b.x)[0]
+        ||S.enemies.filter(e=>gap(e)>-u.range&&gap(e)<=u.range*.8).sort((a,b)=>a.x-b.x)[0];
   if(tgt&&u.cd<=0){u.cd=u.rate;const crit=Math.random()<S.crit;
    S.shots.push({x:u.x+26,y:u.y-8,tgt,dmg:u.dmg*S.dmgMul*(crit?2:1),c:TYPES[u.type].color,r:crit?7:4,aoe:u.type==="marionettist"||u.type==="bizarro"?46:0});}}
  for(const sh of S.shots){if(!S.enemies.includes(sh.tgt)){sh.dead=true;continue;}
   const dx=sh.tgt.x-sh.x,dy=(sh.tgt.y-8)-sh.y,d=Math.hypot(dx,dy),v=430*dt;
-  if(d<v+8){sh.dead=true;hit(sh.tgt,sh.dmg);
+  if(d<v+8+sh.tgt.r){sh.dead=true;hit(sh.tgt,sh.dmg); // proyektil kena tepi badan, bukan menunggu titik tengah
    if(sh.aoe)S.enemies.filter(e=>e!==sh.tgt&&Math.hypot(e.x-sh.tgt.x,e.y-sh.tgt.y)<sh.aoe).forEach(e=>hit(e,sh.dmg*.5));
    burst(sh.tgt.x,sh.tgt.y-8,sh.c,6);}
   else{sh.x+=dx/d*v;sh.y+=dy/d*v;}}
@@ -224,10 +225,10 @@ function step(dt){S.time+=dt;
    S.gold+=g;if(e.boss)S.sanity=Math.min(100,S.sanity+20);burst(e.x,e.y,e.c,e.boss?46:14);
    log("☠ "+e.name+" tumbang +"+g+" gold",e.boss?"rare":"");refresh();}}
  for(const e of S.enemies){if(e.dead)continue;e.cd-=dt;
-  const blocker=S.units.filter(u=>u.lane===e.lane&&e.x-u.x<44&&e.x>u.x).sort((a,b)=>b.x-a.x)[0];
+  const blocker=S.units.filter(u=>u.lane===e.lane&&(e.x-e.r)-u.x<30&&e.x>u.x).sort((a,b)=>b.x-a.x)[0];
   if(blocker){if(e.cd<=0){e.cd=1;blocker.hp-=e.dmg;burst(blocker.x,blocker.y,"#ff8f8f",5);
     if(blocker.hp<=0){S.units=S.units.filter(u=>u!==blocker);log("💀 "+TYPES[blocker.type].name+" gugur!","bad");refresh();}}}
-  else if(e.x>92)e.x-=e.sp*dt;
+  else if(e.x-e.r>84)e.x-=e.sp*dt;
   else if(e.cd<=0){e.cd=1;S.altar-=e.dmg;burst(60,e.y,"#ffd76a",10);
    log("⛩ Altar diserang! HP "+Math.max(0,Math.ceil(S.altar)),"bad");refresh();
    if(S.altar<=0){S.altar=0;gameOver();}}}
@@ -241,7 +242,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000)*S.speed;last=now;
  if(!S.over)step(dt);draw();requestAnimationFrame(loop);}
 function refresh(){$("gold").textContent=Math.floor(S.gold);$("sanity").textContent=Math.floor(S.sanity);
  $("altar").textContent=Math.ceil(S.altar)+"/"+S.altarMax;$("wave").textContent=S.wave;
- $("spinBtn").textContent="🔮 SPIN RAMALAN — "+S.spinCost+" gold";
+ $("spinBtn").textContent="🔮 SPIN — "+S.spinCost+" gold";
  $("waveBtn").disabled=S.inWave||S.over;$("waveBtn").textContent=S.inWave?"🌊 WAVE "+S.wave+"…":"▶ WAVE "+(S.wave+1)+( (S.wave+1)%5===0?" ☠ BOSS":"");
  $("odds").textContent=oddsText();}
 function init(){drawGrid();$("log").innerHTML="";
@@ -251,5 +252,5 @@ function init(){drawGrid();$("log").innerHTML="";
 $("spinBtn").onclick=spin;$("waveBtn").onclick=startWave;$("absorbBtn").onclick=absorb;$("healBtn").onclick=heal;
 $("speedBtn").onclick=()=>{S.speed=S.speed===1?2:1;$("speedBtn").textContent="⏩ x"+S.speed;};
 init();requestAnimationFrame(loop);
-window.__takdir={get S(){return S},spin,startWave,summon,absorb,reset,init};
+window.__takdir={get S(){return S},spin,startWave,summon,absorb,reset,init,spawnEnemy,step};
 </script></body></html>
