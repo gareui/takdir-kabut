@@ -11,3 +11,7 @@ Prototipe browser orisinal terinspirasi mekanik slot-summon (bukan aset/nama gam
 - Layar HP landscape disarankan; portrait tetap bisa.
 
 Satu file `index.html`, tanpa dependensi.
+
+## v3 (17 Des 2026)
+- Jarak serang dinaikkan terasa: Clown 70→135, Faceless 80→150, Magician 170→275, Seer 190→300, Bizarro Sorcerer 200→320, Marionettist 210→330. Musuh berhenti 58px dari unit (dulu 30) dan lebih jauh dari altar.
+- UI/art overhaul pixel + pseudo-3D: lantai perspektif, menara parallax, altar 3D, bayangan, sprite per-Sequence dengan animasi idle/serang/kena, efek tebasan melee, jejak proyektil, angka damage melayang, panel/tombol gothic 3D. Mesin spin tetap kecil.
